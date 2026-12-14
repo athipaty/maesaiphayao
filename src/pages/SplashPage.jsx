@@ -127,7 +127,7 @@ export default function SplashPage({ onEnter }) {
                   onError={() => setImgFailed(true)}
                   style={{
                     width: '100%', height: '100%',
-                    objectFit: 'cover', objectPosition: 'center center',
+                    objectFit: 'cover', objectPosition: 'center top',
                   }}
                 />
               )}
