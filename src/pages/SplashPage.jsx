@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
 
-const KING_IMAGE = '/king-rama-x.jpg'
+// Portrait for the 5 ธันวาคม card. Until /king-rama-ix.jpg is added to public/,
+// the frame falls back to a gold ๙ emblem instead of showing a broken image.
+const KING_IMAGE = '/king-rama-ix.jpg'
 
 export default function SplashPage({ onEnter }) {
   const [anim, setAnim] = useState('hidden') // hidden → entering → visible → leaving
+  const [imgFailed, setImgFailed] = useState(false)
 
   useEffect(() => {
     const t1 = setTimeout(() => setAnim('entering'), 30)
@@ -109,14 +112,25 @@ export default function SplashPage({ onEnter }) {
               overflow: 'hidden',
               margin: '0 auto',
             }}>
-              <img
-                src={KING_IMAGE}
-                alt="พระบาทสมเด็จพระเจ้าอยู่หัว"
-                style={{
+              {imgFailed ? (
+                <div aria-label="พระบาทสมเด็จพระบรมชนกาธิเบศร มหาภูมิพลอดุลยเดชมหาราช บรมนาถบพิตร" style={{
                   width: '100%', height: '100%',
-                  objectFit: 'cover', objectPosition: 'center center',
-                }}
-              />
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: '120px', fontWeight: 700, lineHeight: 1,
+                  color: 'rgba(255,215,90,0.9)',
+                  textShadow: '0 0 24px rgba(255,200,60,0.35)',
+                }}>๙</div>
+              ) : (
+                <img
+                  src={KING_IMAGE}
+                  alt="พระบาทสมเด็จพระบรมชนกาธิเบศร มหาภูมิพลอดุลยเดชมหาราช บรมนาถบพิตร"
+                  onError={() => setImgFailed(true)}
+                  style={{
+                    width: '100%', height: '100%',
+                    objectFit: 'cover', objectPosition: 'center top',
+                  }}
+                />
+              )}
               {/* Subtle gold vignette over image */}
               <div style={{
                 position: 'absolute', inset: 0,
@@ -134,7 +148,16 @@ export default function SplashPage({ onEnter }) {
               letterSpacing: '1px', lineHeight: 1.5,
               marginBottom: '4px',
             }}>
-              เนื่องในโอกาสวันเฉลิมพระชนมพรรษา<br/>74 พรรษา
+              ๕ ธันวาคม<br/>วันคล้ายวันพระบรมราชสมภพ
+            </div>
+
+            <div style={{
+              fontSize: '12px', color: 'rgba(255,225,140,0.8)',
+              lineHeight: 1.7,
+            }}>
+              พระบาทสมเด็จพระบรมชนกาธิเบศร<br/>
+              มหาภูมิพลอดุลยเดชมหาราช บรมนาถบพิตร<br/>
+              วันชาติ และวันพ่อแห่งชาติ
             </div>
 
             <div style={{
@@ -157,7 +180,7 @@ export default function SplashPage({ onEnter }) {
               fontSize: '11px', color: 'rgba(255,215,90,0.5)',
               letterSpacing: '1px', marginBottom: '18px',
             }}>
-              ขอพระองค์ทรงพระเจริญ
+              น้อมรำลึกในพระมหากรุณาธิคุณ<br/>อันหาที่สุดมิได้
             </p>
 
             {/* Enter button */}
