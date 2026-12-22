@@ -23,6 +23,7 @@ const CATEGORIES = [
   { key: 'วัสดุสำนักปลัด', icon: '📁', label: 'สำนักปลัด', dept: 'กองช่าง' },
   { key: 'วัสดุสำนักงาน (กองคลัง)', icon: '📎', label: 'วัสดุสำนักงาน (กองคลัง)', dept: 'กองคลัง' },
   { key: 'วัสดุคอมพิวเตอร์ (กองคลัง)', icon: '💻', label: 'วัสดุคอมพิวเตอร์ (กองคลัง)', dept: 'กองคลัง' },
+  { key: 'วัสดุสำนักงาน (กองสาธารณสุข)', icon: '🏥', label: 'วัสดุสำนักงาน (กองสาธารณสุข)', dept: 'กองสาธารณสุข' },
 ]
 const DEFAULT_CATEGORY = CATEGORIES[0].key
 function categoryOf(item) { return item?.category || DEFAULT_CATEGORY }
@@ -59,6 +60,11 @@ const DEFAULT_REPORT_SIGNERS_BY_CATEGORY = {
     { name: '', position: '' },
   ],
   'วัสดุคอมพิวเตอร์ (กองคลัง)': [
+    { name: '', position: '' },
+    { name: '', position: '' },
+  ],
+  // กองสาธารณสุข's own staff — names not given yet, fill in via ✏️ แก้ไขชื่อผู้ลงนาม.
+  'วัสดุสำนักงาน (กองสาธารณสุข)': [
     { name: '', position: '' },
     { name: '', position: '' },
   ],
@@ -1043,7 +1049,7 @@ export default function ElectricalStockPage() {
             <h2 className="text-sm font-semibold">🔐 เข้าสู่ระบบเจ้าหน้าที่</h2>
           </div>
           <form onSubmit={handleLogin} className="p-4 space-y-3">
-            <p className="text-xs text-gray-400">บัญชีวัสดุ กองช่าง · กองคลัง — ใช้รหัสผ่านเดียวกับผู้ดูแลระบบ</p>
+            <p className="text-xs text-gray-400">บัญชีวัสดุ กองช่าง · กองคลัง · กองสาธารณสุข — ใช้รหัสผ่านเดียวกับผู้ดูแลระบบ</p>
             <div className="relative">
               <input
                 type={showPw ? 'text' : 'password'}
