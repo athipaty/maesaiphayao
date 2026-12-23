@@ -1371,6 +1371,35 @@ function menuTreeOrder(pages) {
 
 // ── Add / Edit page form (modal) ──────────────────────────────────────────────
 
+// Ready-made pages (hardcoded routes in App.jsx) a menu can point at, so admins pick by name
+// instead of typing a path. Add an entry here when a new standalone page gets its own route.
+const EXISTING_PAGES = [
+  { path: '/stock/electrical',          label: 'ระบบคลังวัสดุ' },
+  { path: '/page/builtin-about',        label: 'เกี่ยวกับ อบต.' },
+  { path: '/page/builtin-news',         label: 'ข่าวสาร/ประชาสัมพันธ์' },
+  { path: '/announcements',             label: 'ประกาศ' },
+  { path: '/action-plan',               label: 'แผนการดำเนินงาน' },
+  { path: '/participation',             label: 'การมีส่วนร่วม' },
+  { path: '/page/builtin-finance',      label: 'การเงิน/การคลัง' },
+  { path: '/page/builtin-procurement',  label: 'จัดซื้อจัดจ้าง' },
+  { path: '/procurement-plans',         label: 'แผนจัดซื้อจัดจ้าง' },
+  { path: '/page/builtin-staff',        label: 'บุคลากร' },
+  { path: '/page/builtin-public',       label: 'บริการสาธารณะ' },
+  { path: '/page/builtin-travel',       label: 'แหล่งท่องเที่ยว' },
+  { path: '/page/builtin-products',     label: 'สินค้า OTOP' },
+  { path: '/page/builtin-eservice',     label: 'e-Service' },
+  { path: '/page/builtin-complaint',    label: 'ร้องเรียน/ร้องทุกข์' },
+  { path: '/feedback',                  label: 'ช่องทางรับฟังความคิดเห็น' },
+  { path: '/survey',                    label: 'แบบสำรวจความพึงพอใจ' },
+  { path: '/page/builtin-corruption',   label: 'ร้องเรียนการทุจริต' },
+  { path: '/page/builtin-ita',          label: 'ITA/OIT' },
+  { path: '/page/builtin-info',         label: 'ศูนย์ข้อมูลข่าวสาร' },
+  { path: '/page/builtin-laws',         label: 'กฎหมาย/ข้อบัญญัติ' },
+  { path: '/documents',                 label: 'เอกสารเผยแพร่' },
+  { path: '/page/builtin-contact',      label: 'ติดต่อเรา' },
+]
+const CUSTOM_PATH = '__custom__'
+
 function PageFormModal({ pages, editPage, onClose, onSaved }) {
   const isEdit = !!editPage
   const [form, setForm] = useState(editPage ? {
@@ -1383,7 +1412,9 @@ function PageFormModal({ pages, editPage, onClose, onSaved }) {
   // get listed in this menu like any other page, instead of always creating a new blank CMS
   // block page.
   const [isExistingRoute, setIsExistingRoute] = useState(false)
-  const [existingPath, setExistingPath]       = useState('')
+  const [existingChoice, setExistingChoice]   = useState('') // a path from EXISTING_PAGES, or CUSTOM_PATH
+  const [customPath, setCustomPath]           = useState('')
+  const existingPath = (existingChoice === CUSTOM_PATH ? customPath : existingChoice).trim()
   const [saving, setSaving] = useState(false)
   const [err, setErr]       = useState('')
 
@@ -1391,8 +1422,8 @@ function PageFormModal({ pages, editPage, onClose, onSaved }) {
 
   async function submit() {
     if (!form.title.trim()) { setErr('กรุณากรอกชื่อเมนู'); return }
-    if (!isEdit && isExistingRoute && !existingPath.trim().startsWith('/')) {
-      setErr('กรุณาระบุ path ของหน้าที่มีอยู่แล้ว เช่น /stock/electrical'); return
+    if (!isEdit && isExistingRoute && !existingPath.startsWith('/')) {
+      setErr(existingChoice === CUSTOM_PATH ? 'ที่อยู่หน้าต้องขึ้นต้นด้วย / เช่น /stock/electrical' : 'กรุณาเลือกหน้าที่ต้องการให้เมนูเปิด'); return
     }
     setErr(''); setSaving(true)
     try {
@@ -1401,7 +1432,7 @@ function PageFormModal({ pages, editPage, onClose, onSaved }) {
       } else {
         const slug = 'page-' + Date.now()
         const r = isExistingRoute
-          ? await createPage({ ...form, slug, path: existingPath.trim(), isBuiltin: true, order: 999, blocks: [] })
+          ? await createPage({ ...form, slug, path: existingPath, isBuiltin: true, order: 999, blocks: [] })
           : await createPage({ ...form, slug, path: '/page/'+slug, isBuiltin: false, order: 999, blocks: [] })
         onSaved(r.data)
       }
@@ -1444,13 +1475,20 @@ function PageFormModal({ pages, editPage, onClose, onSaved }) {
               <label className="flex items-center gap-3 cursor-pointer bg-amber-50 border border-amber-100 rounded-xl px-4 py-3">
                 <input type="checkbox" checked={isExistingRoute} onChange={e => setIsExistingRoute(e.target.checked)} className="w-4 h-4 accent-amber-500" />
                 <div>
-                  <p className="text-sm font-medium text-amber-800">หน้าที่มีอยู่แล้วในเว็บ</p>
-                  <p className="text-xs text-amber-600">สำหรับหน้าที่เขียนโค้ดไว้แล้ว (เช่น /stock/electrical) — เมนูนี้แค่ชี้ไปที่หน้านั้น ไม่สร้างหน้าใหม่</p>
+                  <p className="text-sm font-medium text-amber-800">ให้เมนูนี้เปิดหน้าที่มีอยู่แล้ว</p>
+                  <p className="text-xs text-amber-600">เช่น ระบบคลังวัสดุ — ถ้าไม่เลือก ระบบจะสร้างหน้าใหม่ว่างๆ ให้ใส่เนื้อหาเอง</p>
                 </div>
               </label>
               {isExistingRoute && (
-                <input className={inp} placeholder="path ของหน้า เช่น /stock/electrical" value={existingPath}
-                  onChange={e => setExistingPath(e.target.value)} />
+                <select className={inp} aria-label="หน้าที่ต้องการเปิด" value={existingChoice} onChange={e => setExistingChoice(e.target.value)}>
+                  <option value="">— เลือกหน้าที่ต้องการเปิด —</option>
+                  {EXISTING_PAGES.map(p => <option key={p.path} value={p.path}>{p.label}</option>)}
+                  <option value={CUSTOM_PATH}>อื่นๆ (พิมพ์ที่อยู่หน้าเอง)</option>
+                </select>
+              )}
+              {isExistingRoute && existingChoice === CUSTOM_PATH && (
+                <input className={inp} placeholder="ที่อยู่หน้า เช่น /stock/electrical" value={customPath}
+                  onChange={e => setCustomPath(e.target.value)} />
               )}
             </div>
           )}
