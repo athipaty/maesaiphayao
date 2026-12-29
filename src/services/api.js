@@ -6,9 +6,30 @@ const AUTH_BASE = import.meta.env.VITE_AUTH_URL || '/auth'
 const api = axios.create({ baseURL: BASE })
 const authApi = axios.create({ baseURL: AUTH_BASE })
 
+// Public (logged-out) reads go through this site's own /api/abt path, which vercel.json
+// rewrites to the backend. That lets Vercel's edge, close to visitors in Thailand, serve
+// cached copies (the backend marks public lists cacheable for 60s) instead of every visitor
+// crossing to the US-hosted backend. Writes and admin requests keep going straight there.
+const EDGE_BASE = '/api/abt'
+
+// getSettings/getPages/getBanners are each requested by several components on the same page
+// (navbar, desktop nav, sidebar, footer, home). Share one request between them for a minute.
+const SHARED_TTL_MS = 60 * 1000
+const shared = new Map() // key -> { at, promise }
+function sharedGet(key, fn) {
+  const hit = shared.get(key)
+  if (hit && Date.now() - hit.at < SHARED_TTL_MS) return hit.promise
+  const promise = fn().catch(err => { shared.delete(key); throw err })
+  shared.set(key, { at: Date.now(), promise })
+  return promise
+}
+
 api.interceptors.request.use(config => {
   const token = sessionStorage.getItem('abt_token')
   if (token) config.headers.Authorization = `Bearer ${token}`
+  const method = (config.method || 'get').toLowerCase()
+  if (method !== 'get') { if (token) shared.clear() } // an admin edit: don't serve its old value back
+  else if (!token && import.meta.env.PROD) config.baseURL = EDGE_BASE
   return config
 })
 
@@ -81,7 +102,7 @@ export const updateStockTransaction = (id, data) => api.put(`/stock-transactions
 export const deleteStockTransaction = (id)       => api.delete(`/stock-transactions/${id}`)
 
 // ── Settings ──────────────────────────────────────────────────────────────────
-export const getSettings       = ()           => api.get('/settings')
+export const getSettings       = ()           => sharedGet('settings', () => api.get('/settings'))
 export const updateSetting     = (key, value) => api.put(`/settings/${key}`, { value })
 export const scrapeFacebookNow = ()           => api.post('/facebook-scrape-now')
 
@@ -128,7 +149,7 @@ export const updateDocument   = (id, data)  => api.put(`/documents/${id}`, data)
 export const deleteDocument   = (id)        => api.delete(`/documents/${id}`)
 
 // ── Pages / Menu ──────────────────────────────────────────────────────────────
-export const getPages      = ()          => api.get('/pages')
+export const getPages      = ()          => sharedGet('pages', () => api.get('/pages'))
 export const getPageBySlug = (slug)      => api.get(`/pages/slug/${slug}`)
 export const createPage    = (data)      => api.post('/pages', data)
 export const updatePage    = (id, data)  => api.put(`/pages/${id}`, data)
@@ -139,7 +160,7 @@ export const getVisits    = ()  => api.get('/visits')
 export const recordVisit  = ()  => api.post('/visits')
 
 // ── Banners ───────────────────────────────────────────────────────────────────
-export const getBanners      = ()           => api.get('/banners')
+export const getBanners      = ()           => sharedGet('banners', () => api.get('/banners'))
 export const getAllBanners   = ()           => api.get('/banners/all')
 export const createBanner    = (data)      => api.post('/banners', data)
 export const updateBanner    = (id, data)  => api.put(`/banners/${id}`, data)
